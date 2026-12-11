@@ -1,0 +1,65 @@
+<!DOCTYPE html> <!-- Indica que es un documento HTML5 -->
+<html lang="es"> <!-- Abre el documento y declara que está en español -->
+<head> <!-- Cabecera: información sobre la página -->
+<meta charset="utf-8"> <!-- Codificación para que se vean bien tildes y la ñ -->
+<title>Simulador de lotería</title> <!-- Título que aparece en la pestaña -->
+</head> <!-- Cierra la cabecera -->
+<body> <!-- Cuerpo: lo que se ve en pantalla -->
+  <h1>Simulador de lotería</h1> <!-- Título grande de la página -->
+
+  <p>Tu número (vacío = aleatorio): <input id="numero" maxlength="5"></p> <!-- Caja de texto para tu número, máximo 5 cifras -->
+  <p>Decimos por día (20 € cada uno): <input id="decimos" type="number" value="1" min="1"></p> <!-- Caja numérica de decimos, por defecto 1 -->
+  <p><label><input id="soloGordo" type="checkbox"> Parar solo cuando toque el Gordo</label></p> <!-- Casilla: si está marcada, ignora los premios pequeños -->
+  <button onclick="jugar()">Jugar</button> <!-- Botón que al pulsarlo ejecuta la función jugar() -->
+
+  <pre id="resultado"></pre> <!-- Zona donde se escribirá el resultado, respetando los saltos de línea -->
+
+<script> // Empieza el código JavaScript
+
+// Función que devuelve un número aleatorio de 5 cifras
+function numeroAleatorio() {
+  return String(Math.floor(Math.random() * 100000)).padStart(5, "0"); // Aleatorio de 0 a 99999, a texto y con ceros delante ("00042")
+} // Fin de numeroAleatorio
+
+// Función que calcula cuánto te toca por decimo comparando tu número con el del Gordo
+function premio(mio, gordo) {
+  if (mio === gordo) return 400000; // Si tu número es igual al Gordo: 400.000 €
+  if (mio.slice(-2) === gordo.slice(-2)) return 100; // Si coinciden las 2 últimas cifras: 100 €
+  if (mio.slice(-1) === gordo.slice(-1)) return 20; // Si coincide la última cifra (reintegro): 20 €
+  return 0; // Si no coincide nada: 0 €
+} // Fin de premio
+
+// Función principal, se ejecuta al pulsar el botón
+function jugar() {
+  const escrito = document.getElementById("numero").value; // Lee lo que has escrito en la caja del número
+  const mio = escrito ? escrito.padStart(5, "0") : numeroAleatorio(); // Si escribiste algo lo usa (con ceros delante); si no, genera uno
+  const decimos = Number(document.getElementById("decimos").value) || 1; // Lee los decimos como número; si está vacío usa 1
+  const soloGordo = document.getElementById("soloGordo").checked; // Lee si la casilla está marcada (true o false)
+
+  let dias = 0; // Contador de días que pasan
+  let gastado = 0; // Dinero total gastado en decimos
+  let ganado = 0; // Dinero total ganado en premios
+  let ultimo = 0; // Premio del último sorteo jugado
+
+  while (dias < 2000000) { // Repite un sorteo por día, con un límite para no colgar el navegador
+    dias++; // Pasa un día
+    gastado += 20 * decimos; // Cada día pagas 20 € por cada decimo
+
+    ultimo = premio(mio, numeroAleatorio()) * decimos; // Sortea un Gordo aleatorio y calcula tu premio multiplicado por tus decimos
+    ganado += ultimo; // Suma ese premio a lo ganado en total
+
+    if (ultimo > 0 && (!soloGordo || ultimo >= 400000 * decimos)) break; // Si te tocó algo (y, si pediste solo el Gordo, es el Gordo), termina el bucle
+  } // Fin del bucle
+
+  document.getElementById("resultado").textContent = // Escribe el texto en la zona de resultado
+    "Tu número: " + mio + "\n" + // Muestra tu número
+    "Días hasta el premio: " + dias + " (~" + (dias / 365).toFixed(1) + " años)\n" + // Muestra los días y los convierte a años con 1 decimal
+    "Último premio: " + ultimo + " €\n" + // Muestra el premio que te tocó
+    "Gastado: " + gastado + " €\n" + // Muestra el total gastado
+    "Ganado: " + ganado + " €\n" + // Muestra el total ganado
+    "Balance: " + (ganado - gastado) + " €"; // Muestra ganado menos gastado (negativo = pérdidas)
+} // Fin de jugar
+
+</script> <!-- Termina el código JavaScript -->
+</body> <!-- Cierra el cuerpo -->
+</html> <!-- Cierra el documento -->
